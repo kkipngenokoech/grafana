@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from 'test/test-utils';
+import { fireEvent, render, screen } from 'test/test-utils';
 
 import { config, setBackendSrv } from '@grafana/runtime';
 import { setupMockServer } from '@grafana/test-utils/server';
@@ -64,15 +64,6 @@ describe('NestedFolderPicker', () => {
   it('renders a button with the correct label when no folder is selected', async () => {
     render(<NestedFolderPicker onChange={mockOnChange} />);
     expect(await screen.findByRole('button', { name: 'Select folder' })).toBeInTheDocument();
-  });
-
-  it('clears selection when value refers to a non-existent folder', async () => {
-    render(<NestedFolderPicker onChange={mockOnChange} value="non-existent-folder-uid" />);
-
-    // The picker should auto-clear the invalid selection when the folder is not found (404)
-    await waitFor(() => {
-      expect(mockOnChange).toHaveBeenCalledWith(undefined, undefined);
-    });
   });
 
   it('renders a button with the correct label when a folder is selected', async () => {

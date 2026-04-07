@@ -10,7 +10,6 @@ import { config } from '@grafana/runtime';
 import { Alert, floatingUtils, Icon, Input, LoadingBar, Stack, Text, useStyles2 } from '@grafana/ui';
 import { useGetFolderQueryFacade } from 'app/api/clients/folder/v1beta1/hooks';
 import { getStatusFromError } from 'app/core/utils/errors';
-import { isFolderKnownDeleted } from 'app/features/browse-dashboards/api/browseDashboardsAPI';
 import { type DashboardViewItemWithUIItems, type DashboardsTreeItem } from 'app/features/browse-dashboards/types';
 import { TEAM_FOLDERS_UID } from 'app/features/search/constants';
 import { getGrafanaSearcher } from 'app/features/search/service/searcher';
@@ -92,11 +91,6 @@ export function NestedFolderPicker({
   // in this case we disable the folder picker - this is an edge case when user has edit access to a dashboard
   // but doesn't have access to the folder
   const isForbidden = getStatusFromError(getSelectedFolderResult.error) === 403;
-  // Folder was deleted: known from this session's delete, or 404 from the API.
-  const isFolderGone =
-    (value !== undefined && value !== '' && isFolderKnownDeleted(value)) ||
-    getStatusFromError(getSelectedFolderResult.error) === 404;
-
   const [search, setSearch] = useState('');
   const [searchResults, setSearchResults] = useState<(QueryResponse & { items: DashboardViewItem[] }) | null>(null);
   const [isFetchingSearchResults, setIsFetchingSearchResults] = useState(false);
@@ -109,12 +103,6 @@ export function NestedFolderPicker({
 
   const [error] = useState<Error | undefined>(undefined); // TODO: error not populated anymore
 
-  // Clear stale selection when the folder no longer exists.
-  useEffect(() => {
-    if (isFolderGone && onChange) {
-      onChange(undefined, undefined);
-    }
-  }, [isFolderGone, onChange]);
   const lastSearchTimestamp = useRef<number>(0);
 
   const { teamFolderTreeItems, teamFolderOwnersByUid } = useTeamFolders(foldersOpenState, value, onChange);
@@ -285,7 +273,7 @@ export function NestedFolderPicker({
   let label: string | undefined;
   if (value === '') {
     label = t('browse-dashboards.folder-picker.root-title', 'Dashboards');
-  } else if (value !== undefined && !isFolderGone) {
+  } else if (value !== undefined) {
     label = getSelectedFolderResult.data?.title;
   }
 

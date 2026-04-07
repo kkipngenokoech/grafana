@@ -11,7 +11,7 @@ export interface RestoreModalProps {
   onConfirm: (restoreTarget: string) => Promise<void>;
   onDismiss: () => void;
   selectedDashboards: string[];
-  dashboardOrigin: string[];
+  dashboardOrigin: Array<string | undefined>;
   isLoading: boolean;
 }
 

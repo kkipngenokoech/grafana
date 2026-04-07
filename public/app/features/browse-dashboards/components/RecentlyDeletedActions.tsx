@@ -12,7 +12,7 @@ import { GENERAL_FOLDER_UID } from 'app/features/search/constants';
 import { useDispatch } from 'app/types/store';
 
 import { deletedDashboardsCache } from '../../search/service/deletedDashboardsCache';
-import { useRestoreDashboardMutation } from '../api/browseDashboardsAPI';
+import { isFolderKnownDeleted, useRestoreDashboardMutation } from '../api/browseDashboardsAPI';
 import { useRecentlyDeletedStateManager } from '../api/useRecentlyDeletedStateManager';
 import { useActionSelectionState } from '../state/hooks';
 import { clearFolders, setAllSelection } from '../state/slice';
@@ -39,7 +39,7 @@ export function RecentlyDeletedActions() {
       return [];
     }
 
-    const origins: string[] = [];
+    const origins: Array<string | undefined> = [];
     for (const selectedDashboard of selectedDashboards) {
       const index = searchState.result.view.fields.uid.values.findIndex((e) => e === selectedDashboard);
 
@@ -48,7 +48,8 @@ export function RecentlyDeletedActions() {
       // to an empty string
       const location = searchState.result.view.fields.location.values[index];
       const fixedLocation = location === GENERAL_FOLDER_UID ? '' : location;
-      origins.push(fixedLocation);
+      // If the parent folder was deleted in this session, don't pre-fill a stale UID.
+      origins.push(fixedLocation !== undefined && isFolderKnownDeleted(fixedLocation) ? undefined : fixedLocation);
     }
     return origins;
   }, [selectedDashboards, searchState.result]);
