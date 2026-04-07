@@ -2992,7 +2992,12 @@ var (
 			Owner:           grafanaOperatorExperienceSquad,
 			Expression:      "false",
 			RequiresRestart: true,
+			Generate:        GenerateLegacyFrontend | GenerateLegacyGo,
 		},
+		//
+		// Adding a new feature toggle? Be sure to check out the updated docs at contribute/feature-toggles.md#Steps-to-adding-a-feature-toggle
+		// to follow new naming conventions and usage!
+		//
 	}
 )
 
