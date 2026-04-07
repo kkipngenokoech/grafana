@@ -86,9 +86,13 @@ export interface ListFolderQueryArgs {
   permission?: PermissionLevel;
 }
 
-// Don't invalidate individual getFolder tags — the resource no longer exists and refetching would 404
-const invalidateListOnSuccess = (result: unknown, error: unknown) =>
-  error ? [] : [{ type: 'getFolder' as const, id: 'LIST' }];
+// Folder UIDs deleted in this browser session.
+const deletedFolderUIDs = new Set<string>();
+
+/** Returns true if the folder was deleted in this browser session. */
+export function isFolderKnownDeleted(uid: string): boolean {
+  return deletedFolderUIDs.has(uid);
+}
 
 export const browseDashboardsAPI = createApi({
   tagTypes: ['getFolder'],
@@ -121,6 +125,18 @@ export const browseDashboardsAPI = createApi({
           isLegacyCall,
         },
       }),
+      onQueryStarted: async ({ folderUID }, { queryFulfilled }) => {
+        try {
+          await queryFulfilled;
+        } catch (rejection: unknown) {
+          if (rejection != null && typeof rejection === 'object' && 'error' in rejection) {
+            const { error } = rejection;
+            if (isFetchError(error) && error.status === 404) {
+              deletedFolderUIDs.add(folderUID);
+            }
+          }
+        }
+      },
     }),
 
     // create a new folder
@@ -200,7 +216,7 @@ export const browseDashboardsAPI = createApi({
 
     // delete an *individual* folder. used in the folder actions menu.
     deleteFolder: builder.mutation<void, FolderDTO>({
-      invalidatesTags: invalidateListOnSuccess,
+      invalidatesTags: (_result, error, { uid }) => (error ? [] : [{ type: 'getFolder', id: uid }]),
       query: ({ uid }) => ({
         url: `/folders/${uid}`,
         method: 'DELETE',
@@ -210,8 +226,9 @@ export const browseDashboardsAPI = createApi({
           forceDeleteRules: false,
         },
       }),
-      onQueryStarted: ({ parentUid }, { queryFulfilled, dispatch }) => {
+      onQueryStarted: ({ uid, parentUid }, { queryFulfilled, dispatch }) => {
         queryFulfilled.then(() => {
+          deletedFolderUIDs.add(uid);
           dispatch(
             refetchChildren({
               parentUID: parentUid,
@@ -341,7 +358,8 @@ export const browseDashboardsAPI = createApi({
 
     // delete *multiple* folders. used in the delete modal.
     deleteFolders: builder.mutation<void, DeleteFoldersArgs>({
-      invalidatesTags: invalidateListOnSuccess,
+      invalidatesTags: (_result, error, { folderUIDs }) =>
+        error ? [] : folderUIDs.map((uid) => ({ type: 'getFolder' as const, id: uid })),
       queryFn: async ({ folderUIDs }, _api, _extraOptions, baseQuery) => {
         // Delete all the folders sequentially
         // TODO error handling here
@@ -364,6 +382,9 @@ export const browseDashboardsAPI = createApi({
       },
       onQueryStarted: ({ folderUIDs }, { queryFulfilled, dispatch }) => {
         queryFulfilled.then(() => {
+          for (const uid of folderUIDs) {
+            deletedFolderUIDs.add(uid);
+          }
           dispatch(refreshParents(folderUIDs));
           // Clear the deleted dashboards cache since deleting a folder also deletes its dashboards
           deletedDashboardsCache.clear();
@@ -374,7 +395,7 @@ export const browseDashboardsAPI = createApi({
 
     // delete *multiple* dashboards. used in the delete modal.
     deleteDashboards: builder.mutation<void, DeleteDashboardsArgs>({
-      invalidatesTags: invalidateListOnSuccess,
+      invalidatesTags: (_result, error) => (error ? [] : [{ type: 'getFolder', id: 'LIST' }]),
       queryFn: async ({ dashboardUIDs }) => {
         const pageStateManager = getDashboardScenePageStateManager();
         const restoreDashboardsEnabled = config.featureToggles.restoreDashboards;
