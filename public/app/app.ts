@@ -44,6 +44,7 @@ import {
 } from '@grafana/runtime';
 import {
   getPanelPluginMetas,
+  initializeLoggersRegistry,
   initOpenFeature,
   setGetObservablePluginComponents,
   setGetObservablePluginLinks,
@@ -139,6 +140,7 @@ export class GrafanaApp {
       window.parent.postMessage('GrafanaAppInit', '*');
 
       initSystemJSHooks();
+      initializeLoggersRegistry();
 
       // Currently the OpenFeature API requires a signed in user. This means feature flags cannot be used
       // on the login page.
