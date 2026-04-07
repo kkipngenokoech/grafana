@@ -1,8 +1,10 @@
+import { css } from '@emotion/css';
 import { useState } from 'react';
 
+import { type GrafanaTheme2 } from '@grafana/data';
 import { Trans, t } from '@grafana/i18n';
 import { reportInteraction } from '@grafana/runtime';
-import { ConfirmModal, Field, Space, Text } from '@grafana/ui';
+import { ConfirmModal, Space, Text, useStyles2 } from '@grafana/ui';
 
 import { FolderPicker } from '../../../core/components/Select/FolderPicker';
 
@@ -23,6 +25,7 @@ export const RestoreModal = ({
   isLoading,
   ...props
 }: RestoreModalProps) => {
+  const styles = useStyles2(getStyles);
   const [restoreTarget, setRestoreTarget] = useState<string | undefined>(() => {
     // Preselect the restore target and therefore enable the confirm button if all selected dashboards come from the same folder
     return dashboardOrigin.length > 0 &&
@@ -61,10 +64,9 @@ export const RestoreModal = ({
             </Trans>
           </Text>
           <Space v={1} />
-          {/* Field wrapper resets font-size to 14px, preventing cascade from parent Text components */}
-          <Field noMargin>
+          <div className={styles.folderPickerWrapper}>
             <FolderPicker onChange={setRestoreTarget} value={restoreTarget} />
-          </Field>
+          </div>
         </>
       }
       confirmText={
@@ -81,3 +83,9 @@ export const RestoreModal = ({
     />
   );
 };
+
+const getStyles = (theme: GrafanaTheme2) => ({
+  folderPickerWrapper: css({
+    fontSize: theme.typography.body.fontSize,
+  }),
+});

@@ -216,7 +216,7 @@ export const browseDashboardsAPI = createApi({
 
     // delete an *individual* folder. used in the folder actions menu.
     deleteFolder: builder.mutation<void, FolderDTO>({
-      invalidatesTags: (_result, error, { uid }) => (error ? [] : [{ type: 'getFolder', id: uid }]),
+      invalidatesTags: (_result, error) => (error ? [] : [{ type: 'getFolder', id: 'LIST' }]),
       query: ({ uid }) => ({
         url: `/folders/${uid}`,
         method: 'DELETE',
@@ -358,8 +358,7 @@ export const browseDashboardsAPI = createApi({
 
     // delete *multiple* folders. used in the delete modal.
     deleteFolders: builder.mutation<void, DeleteFoldersArgs>({
-      invalidatesTags: (_result, error, { folderUIDs }) =>
-        error ? [] : folderUIDs.map((uid) => ({ type: 'getFolder' as const, id: uid })),
+      invalidatesTags: (_result, error) => (error ? [] : [{ type: 'getFolder' as const, id: 'LIST' }]),
       queryFn: async ({ folderUIDs }, _api, _extraOptions, baseQuery) => {
         // Delete all the folders sequentially
         // TODO error handling here
